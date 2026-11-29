@@ -4,7 +4,11 @@
 set -euo pipefail
 
 APP_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-OWNER="${SUDO_USER:-$(id -un)}"
+if [ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]; then
+    OWNER="$SUDO_USER"
+else
+    OWNER=$(id -un)
+fi
 GROUP=$(id -gn "$OWNER" 2>/dev/null || id -gn)
 USER_HOME=$(getent passwd "$OWNER" | cut -d: -f6)
 [ -n "$USER_HOME" ] || USER_HOME="$HOME"

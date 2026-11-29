@@ -55,6 +55,10 @@ class ReleaseChecks(unittest.TestCase):
                 with self.subTest(line=line):
                     self.assertIn("/usr/share/gh0st/applications", line)
 
+    def test_installer_owner_handles_user_switch(self):
+        text = (ROOT / "install.sh").read_text()
+        self.assertIn('[ "$(id -u)" -eq 0 ] && [ -n "${SUDO_USER:-}" ]', text)
+
     def test_desktop_entry_name_is_kodi(self):
         for name in ("kodi.desktop", "kodi.desktop.in"):
             with self.subTest(path=name):
