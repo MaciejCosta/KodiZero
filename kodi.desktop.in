@@ -1,9 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=Kodi 2
+Name=Kodi
 GenericName=Media Center
 Comment=Kodi for M5Stack Cardputer Zero
-Exec=kodi2.sh
-Icon=kodi
+Exec=@APPDIR@/kodi2.sh
+Icon=@APPDIR@/kodi.svg
 Terminal=false
 Categories=AudioVideo;Video;Player;
+X-Gh0st-Bars=none
+X-Gh0st-Sandbox=false
+Sysplause=true

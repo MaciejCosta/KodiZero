@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kodi 2 mode selector: GUI, framebuffer or text backend.
+"""Kodi mode selector: GUI, framebuffer or text backend.
 
 There is no timeout: Kodi starts only after an explicit user choice.
 """
@@ -159,7 +159,7 @@ def text_menu(selected):
     """Fallback for SSH sessions and systems without a GUI."""
     state = {"selected": selected, "info": False}
     while True:
-        print("\nKODI 2 - SELECT MODE")
+        print("\nKODI - SELECT MODE")
         if not HDMI:
             print("HDMI NOT CONNECTED - modes 1/2 need HDMI")
         if state["info"]:
@@ -199,7 +199,7 @@ def text_menu(selected):
 # -------------------------------------------------------------- external
 def dialog_menu(selected):
     """Use a standard dialog when Python GUI bindings are unavailable."""
-    text = "Kodi 2 - select mode"
+    text = "Kodi - select mode"
     if not HDMI:
         text += "\nHDMI not connected: modes 1/2 need HDMI"
     for tool in ("zenity", "yad"):
@@ -207,7 +207,7 @@ def dialog_menu(selected):
             continue
         cmd = [
             tool, "--list", "--radiolist",
-            "--title=Kodi 2 - Select mode", f"--text={text}",
+            "--title=Kodi - Select mode", f"--text={text}",
             "--column=Select", "--column=Mode", "--width=440", "--height=300",
         ]
         for number, title, subtitle in ROWS:
@@ -234,7 +234,7 @@ def dialog_menu(selected):
         return 0, mode
 
     if shutil.which("kdialog"):
-        cmd = ["kdialog", "--title", "Kodi 2 - Select mode", "--radiolist", text]
+        cmd = ["kdialog", "--title", "Kodi - Select mode", "--radiolist", text]
         for number, title, subtitle in ROWS:
             cmd += [f"{number} - {title}", subtitle,
                     "on" if number == selected else "off"]
@@ -272,7 +272,7 @@ def gui_menu(selected):
     result = {"rc": 2, "mode": selected}
     state = {"selected": selected, "info": False, "warning": None}
 
-    root.title("Kodi 2 - Select mode")
+    root.title("Kodi - Select mode")
     root.resizable(False, False)
     try:
         root.attributes("-topmost", True)
@@ -280,7 +280,7 @@ def gui_menu(selected):
         pass
 
     title = tk.Label(
-        root, text="KODI 2 - SELECT MODE", font=("DejaVu Sans", 14, "bold"),
+        root, text="KODI - SELECT MODE", font=("DejaVu Sans", 14, "bold"),
         bg="#122a4e", fg="#ebf0fa", pady=6,
     )
     title.pack(fill="x")
@@ -399,7 +399,7 @@ def render_fb(screen, selected, info, warning):
     f_row = font(FONT_BOLD, 12)
     f_small = font(FONT_REG, 9)
     draw.rectangle((0, 0, WIDTH - 1, 19), fill=(18, 42, 78))
-    draw.text((8, 3), "KODI 2 - SELECT MODE", font=f_title, fill=(235, 240, 250))
+    draw.text((8, 3), "KODI - SELECT MODE", font=f_title, fill=(235, 240, 250))
     if warning:
         draw.rectangle((3, 21, WIDTH - 4, 30), fill=(110, 35, 35))
         draw.text((6, 22), warning, font=f_small, fill=(255, 225, 220))

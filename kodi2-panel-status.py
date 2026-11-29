@@ -80,7 +80,7 @@ def render():
     info = font(FONT_REG, 10)
 
     d.rectangle((0, 0, WIDTH - 1, 19), fill=(18, 42, 78))
-    d.text((8, 3), "KODI 2 - RUNNING", font=bold, fill=(235, 240, 250))
+    d.text((8, 3), "KODI - RUNNING", font=bold, fill=(235, 240, 250))
     d.rectangle((3, 25, WIDTH - 4, 56), fill=(28, 72, 132))
     d.text((9, 27), f"MODE {MODE}: {LABEL}", font=row, fill=(245, 248, 255))
     d.text((9, 43), "Video and Kodi GUI are on HDMI.", font=small, fill=(205, 218, 240))

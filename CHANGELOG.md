@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 - 2026-11-29
+
+- Renamed the visible app and mode selector to **Kodi**; only the data directory stays `kodi2`.
+- Renamed the desktop entry and icon to `kodi.desktop` / `kodi.svg`.
+- `install.sh` now also registers the launcher in gh0st's app grid when possible.
+
 ## 1.1.0 - 2026-11-29
 
 - Added automatic session detection: GUI, framebuffer and text menu backends.

@@ -47,18 +47,31 @@ class ReleaseChecks(unittest.TestCase):
                 self.assertNotIn("./bin/", text)
                 self.assertNotIn("bin/*.", text)
 
-    def test_installer_is_user_level(self):
+    def test_installer_only_uses_gh0st_system_dir(self):
         text = (ROOT / "install.sh").read_text()
         self.assertNotIn("/etc/", text)
-        self.assertNotIn("/usr/share/", text)
-        self.assertNotIn("sudo", text)
+        for line in text.splitlines():
+            if "/usr/" in line and not line.lstrip().startswith("#"):
+                with self.subTest(line=line):
+                    self.assertIn("/usr/share/gh0st/applications", line)
 
-    def test_desktop_entry(self):
-        entry = (ROOT / "kodi2.desktop").read_text()
-        self.assertIn("[Desktop Entry]", entry)
-        self.assertIn("Exec=kodi2.sh", entry)
-        template = (ROOT / "kodi2.desktop.in").read_text()
+    def test_desktop_entry_name_is_kodi(self):
+        for name in ("kodi.desktop", "kodi.desktop.in"):
+            with self.subTest(path=name):
+                entry = (ROOT / name).read_text()
+                self.assertIn("[Desktop Entry]", entry)
+                self.assertIn("Name=Kodi\n", entry)
+                self.assertNotIn("Name=Kodi 2", entry)
+        template = (ROOT / "kodi.desktop.in").read_text()
         self.assertIn("Exec=@APPDIR@/kodi2.sh", template)
+        self.assertTrue((ROOT / "kodi.svg").exists())
+        self.assertFalse((ROOT / "kodi2.svg").exists())
+        self.assertFalse((ROOT / "kodi2.desktop").exists())
+
+    def test_visible_menu_title_is_kodi(self):
+        text = (ROOT / "mode-menu.py").read_text()
+        self.assertIn("KODI - SELECT MODE", text)
+        self.assertNotIn("KODI 2 - SELECT MODE", text)
 
     def test_menu_has_all_backends(self):
         text = (ROOT / "mode-menu.py").read_text()

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kodi 2 entry point. Works on gh0st and standard X11/Wayland desktops.
+# Kodi entry point. Works on gh0st and standard X11/Wayland desktops.
 # No system files are written; the profile is prepared on first launch.
 set -uo pipefail
 
@@ -48,7 +48,7 @@ export KODI2_DATA="$DATA_DIR"
 
 if command -v flock >/dev/null 2>&1; then
     exec 9>"$DATA_DIR/profile/.kodi/temp/start-kodi2.lock"
-    flock -n 9 || { log "Another Kodi 2 launch is running."; exit 0; }
+    flock -n 9 || { log "Another Kodi launch is running."; exit 0; }
 fi
 
 if command -v pgrep >/dev/null 2>&1 && pgrep -x kodi.bin >/dev/null 2>&1; then
@@ -100,7 +100,7 @@ elif [ -x "$APP_DIR/mode-select.py" ]; then
     menu_rc=$?
 fi
 if [ "$menu_rc" -eq 2 ]; then
-    log "Selection cancelled; Kodi 2 not started."
+    log "Selection cancelled; Kodi not started."
     exit 0
 fi
 
@@ -206,7 +206,7 @@ else
     log "WARNING: key/ESC daemon not found."
 fi
 
-log "Starting Kodi 2 on $MONITOR ($LABEL)..."
+log "Starting Kodi on $MONITOR ($LABEL)..."
 if [ "$MODE" = 3 ]; then
     "$APP_DIR/kodi2-panel-run" 2>&1 | tee -a "$LOG"
     rc=${PIPESTATUS[0]}
@@ -216,8 +216,8 @@ else
 fi
 
 if [ "$rc" -ne 0 ]; then
-    log "Kodi 2 exited with code $rc."
+    log "Kodi exited with code $rc."
 else
-    log "Kodi 2 closed cleanly."
+    log "Kodi closed cleanly."
 fi
 exit "$rc"
