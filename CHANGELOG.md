@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0 - 2026-11-30
+
+- Simplified the README for end users and removed internal technical details.
+- Documented git-only installation because the app is not in a store yet.
+
 ## 1.2.0 - 2026-11-29
 
 - Renamed the visible app and mode selector to **Kodi**; only the data directory stays `kodi2`.

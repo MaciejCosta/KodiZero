@@ -68,6 +68,15 @@ class ReleaseChecks(unittest.TestCase):
         self.assertFalse((ROOT / "kodi2.svg").exists())
         self.assertFalse((ROOT / "kodi2.desktop").exists())
 
+    def test_readme_is_simple(self):
+        text = (ROOT / "README.md").read_text()
+        self.assertIn("git clone", text)
+        self.assertIn("not in an app store yet", text)
+        self.assertNotIn("English", text)
+        for term in ("CMA", "DRM", "EGL", "JSON-RPC", "X11", "Wayland"):
+            with self.subTest(term=term):
+                self.assertNotIn(term, text)
+
     def test_visible_menu_title_is_kodi(self):
         text = (ROOT / "mode-menu.py").read_text()
         self.assertIn("KODI - SELECT MODE", text)
