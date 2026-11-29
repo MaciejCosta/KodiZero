@@ -1,0 +1,5 @@
+<advancedsettings version="1.0">
+    <!-- Keep VC4/CMA textures small: this board has 128 MB of CMA. -->
+    <imageres>120</imageres>
+    <fanartres>240</fanartres>
+</advancedsettings>

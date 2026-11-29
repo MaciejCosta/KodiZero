@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# HDMI runner. Hides the internal SPI panel when a private mount namespace
+# is available (user namespace or sudo), then starts Kodi.
+set -uo pipefail
+
+APP_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+DATA_DIR="${KODI2_DATA:-${KODI2_DIR:-$HOME/kodi2}}"
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --data) DATA_DIR="$2"; shift 2 ;;
+        *) break ;;
+    esac
+done
+PROFILE="$DATA_DIR/profile"
+
+RUN_USER="${SUDO_USER:-${KODI2_TARGET_USER:-}}"
+[ -n "$RUN_USER" ] || RUN_USER=$(stat -c '%U' "$DATA_DIR" 2>/dev/null || true)
+[ -n "$RUN_USER" ] || RUN_USER=$(id -un)
+USER_ID=$(id -u "$RUN_USER" 2>/dev/null || id -u)
+GROUP_ID=$(id -g "$RUN_USER" 2>/dev/null || id -g)
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}"
+
+launch_env() {
+    local preload=''
+    if [ -f "$DATA_DIR/lib/kodi-no-egl-fence.so" ] && \
+       [ "${KODI2_NO_EGL_SHIM:-0}" != 1 ]; then
+        preload="$DATA_DIR/lib/kodi-no-egl-fence.so"
+    fi
+    local -a env_args=(
+        "HOME=$PROFILE"
+        "USER=$RUN_USER"
+        "LOGNAME=$RUN_USER"
+        "XDG_RUNTIME_DIR=$RUNTIME_DIR"
+    )
+    [ -n "$preload" ] && env_args+=("LD_PRELOAD=$preload")
+
+    if [ "$(id -u)" -eq 0 ] && [ "${KODI2_USERNS:-0}" != 1 ] && \
+       command -v setpriv >/dev/null 2>&1; then
+        exec setpriv --reuid="$USER_ID" --regid="$GROUP_ID" --init-groups \
+            --inh-caps=-all --bounding-set=-all \
+            env "${env_args[@]}" /usr/bin/kodi --standalone
+    fi
+    exec env "${env_args[@]}" /usr/bin/kodi --standalone
+}
+
+# On a desktop compositor, DRM isolation is not useful; run as a normal app.
+if [ "${KODI2_NO_ISOLATION:-0}" = 1 ]; then
+    launch_env
+fi
+
+if [ "$(id -u)" -eq 0 ]; then
+    mount --make-rprivate / 2>/dev/null || true
+    panel=$(readlink -f /dev/dri/cardputer-zero-internal 2>/dev/null || true)
+    if [ -n "$panel" ] && [ -c "$panel" ]; then
+        mount --bind /dev/null "$panel" 2>/dev/null || true
+    fi
+    launch_env
+fi
+
+if [ "${KODI2_HDMI_NS:-0}" != 1 ]; then
+    export KODI2_HDMI_NS=1
+
+    # Unprivileged user namespaces avoid sudo entirely on most systems.
+    if command -v unshare >/dev/null 2>&1 && \
+       unshare --user --map-root-user --mount --propagation private -- true 2>/dev/null; then
+        export KODI2_USERNS=1
+        exec unshare --user --map-root-user --mount --propagation private -- "$0" "$@"
+    fi
+
+    # Fall back to an existing passwordless sudo rule, if any.
+    if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        exec sudo -n "$0" --data "$DATA_DIR" "$@"
+    fi
+
+    # No isolation available: Kodi uses the videoscreen.monitor setting.
+    exec "$0" "$@"
+fi
+
+launch_env

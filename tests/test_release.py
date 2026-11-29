@@ -1,0 +1,88 @@
+import pathlib
+import py_compile
+import subprocess
+import tempfile
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+SCRIPTS = (
+    "kodi2.sh",
+    "start-kodi2.sh",
+    "install.sh",
+    "setup-kodi2.sh",
+    "kodi2-run",
+    "kodi2-panel-run",
+    "mode-menu.py",
+    "mode-select.py",
+    "esc-quit2.py",
+    "cardputer_keys2.py",
+    "kodi2-panel-status.py",
+    "patch_s4me_search.py",
+)
+
+
+class ReleaseChecks(unittest.TestCase):
+    def test_python_syntax(self):
+        for path in ROOT.glob("*.py"):
+            with self.subTest(path=path.name):
+                py_compile.compile(str(path), doraise=True)
+
+    def test_shell_syntax(self):
+        for name in SCRIPTS:
+            if name.endswith(".sh") or name in ("kodi2-run", "kodi2-panel-run"):
+                with self.subTest(path=name):
+                    subprocess.run(["bash", "-n", str(ROOT / name)], check=True)
+
+    def test_no_local_user_paths(self):
+        paths = [ROOT / name for name in SCRIPTS]
+        paths += [ROOT / "README.md", ROOT / "CHANGELOG.md"]
+        for path in paths:
+            with self.subTest(path=path.name):
+                self.assertNotIn("/home/" + "maci", path.read_text(errors="replace"))
+
+    def test_no_stale_bin_references(self):
+        for name in ("README.md", "kodi2.sh", "install.sh"):
+            with self.subTest(path=name):
+                text = (ROOT / name).read_text()
+                self.assertNotIn("./bin/", text)
+                self.assertNotIn("bin/*.", text)
+
+    def test_installer_is_user_level(self):
+        text = (ROOT / "install.sh").read_text()
+        self.assertNotIn("/etc/", text)
+        self.assertNotIn("/usr/share/", text)
+        self.assertNotIn("sudo", text)
+
+    def test_desktop_entry(self):
+        entry = (ROOT / "kodi2.desktop").read_text()
+        self.assertIn("[Desktop Entry]", entry)
+        self.assertIn("Exec=kodi2.sh", entry)
+        template = (ROOT / "kodi2.desktop.in").read_text()
+        self.assertIn("Exec=@APPDIR@/kodi2.sh", template)
+
+    def test_menu_has_all_backends(self):
+        text = (ROOT / "mode-menu.py").read_text()
+        for name in ("gui_menu", "framebuffer_menu", "text_menu", "dialog_menu"):
+            with self.subTest(backend=name):
+                self.assertIn(f"def {name}", text)
+
+    def test_patch_script_is_generic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {
+                "KODI2_DIR": tmp,
+                "KODI2_PATCH_VERBOSE": "1",
+                "PATH": "/usr/bin:/bin",
+            }
+            result = subprocess.run(
+                ["python3", str(ROOT / "patch_s4me_search.py")],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0)
+            self.assertIn("SKIP missing:", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
