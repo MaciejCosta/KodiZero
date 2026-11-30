@@ -51,6 +51,19 @@ INFO = (
     "After installing an add-on, close and",
     "reopen Kodi once to apply its fix.",
 )
+INFO_FB = (
+    "TV: HDMI video + sound, TV remote",
+    "Monitor: HDMI video + speakers",
+    "Standalone: small panel, no HDMI",
+    "F/Z/X/C arrows  OK select",
+    "Canc back  ESC 3s quit",
+    "",
+    "OPTIMIZED ADD-ONS:",
+    " - Stream4me (plugin.video.s4me)",
+    "",
+    "Installed an add-on? Restart Kodi",
+    "once to apply its fix.",
+)
 
 
 def data_dir():
@@ -419,7 +432,7 @@ def render_fb(screen, selected, info, warning):
         draw.text((6, 22), warning, font=f_small, fill=(255, 225, 220))
     if info:
         y = 32 if warning else 23
-        for line in INFO:
+        for line in INFO_FB:
             draw.text((7, y), line, font=f_small, fill=(200, 210, 230))
             y += 9
     else:
@@ -459,7 +472,7 @@ def framebuffer_menu(selected):
     state = {"selected": normalize_mode(selected), "info": False,
              "warning": None}
     grabbed = False
-    render_fb(screen, selected, False, None)
+    render_fb(screen, state["selected"], False, None)
     try:
         try:
             fcntl.ioctl(fd, EVIOCGRAB, struct.pack("i", 1))
