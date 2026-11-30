@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 - 2026-11-30
+
+- Added an Info screen listing optimized add-ons and the restart reminder.
+- HDMI modes are now visibly disabled when no cable is detected.
+- Add-on fixes are also applied when Kodi closes, ready for the next launch.
+- Added s4me service disable and low thread count to the optional patch script.
+- Clarified in the README that this is a setup/launch script for Kodi and a short add-on list.
+
 ## 1.3.0 - 2026-11-30
 
 - Simplified the README for end users and removed internal technical details.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Idempotent s4me patches for the isolated Kodi 2 profile."""
+"""Idempotent fixes for the add-ons optimized by this launcher (currently s4me)."""
 
 import json
 import os
@@ -24,11 +24,23 @@ XML_FILES = ("GlobalSearch.xml", "SearchWindow.xml")
 PY_FILE = os.path.join(ADDON, "specials/globalsearch.py")
 MIXDROP_PY = os.path.join(ADDON, "servers/mixdrop.py")
 MIXDROP_JSON = os.path.join(ADDON, "servers/mixdrop.json")
+ADDON_XML = os.path.join(ADDON, "addon.xml")
+THREAD_FILES = (
+    os.path.join(ADDON, "resources/settings.xml"),
+    os.path.join(ADDON, "settings.xml"),
+    os.path.join(ADDON, "platformcode/config.py"),
+    os.path.join(ADDON, "core/config.py"),
+)
 
 PATTERNS = (
     re.compile(r"\$INFO\[[^\]]*Property\(thumb(?:nail)?\)[^\]]*\]", re.I),
     re.compile(r"\$INFO\[[^\]]*Property\(channelthumb\)[^\]]*\]", re.I),
     re.compile(r"\$INFO\[[^\]]*Property\(fanart\)[^\]]*\]", re.I),
+)
+SERVICE_EXT = re.compile(
+    r"\s*<extension\s+point=[\"']xbmc\.service[\"'][^>]*?"
+    r"(?:/>|>.*?</extension>)",
+    re.I | re.S,
 )
 
 
@@ -209,3 +221,43 @@ if os.path.isfile(MIXDROP_JSON):
         info("JSON already patched: mixdrop.json")
 else:
     info("SKIP missing:", MIXDROP_JSON)
+
+# The s4me background service starts too early on this board, so disable it.
+if os.path.isfile(ADDON_XML):
+    backup_once(ADDON_XML)
+    text = read(ADDON_XML)
+    patched = SERVICE_EXT.sub("", text)
+    if patched != text:
+        write(ADDON_XML, patched)
+        print("PATCH XML: addon.xml (service disabled)")
+    else:
+        info("XML already patched: addon.xml (service disabled)")
+else:
+    info("SKIP missing:", ADDON_XML)
+
+# Keep the add-on worker count low (2 threads) in any known settings file.
+for path in THREAD_FILES:
+    if not os.path.isfile(path):
+        continue
+    backup_once(path)
+    lines = read(path).splitlines(keepends=True)
+    changed = False
+    for index, line in enumerate(lines):
+        if "thread_number" not in line.lower():
+            continue
+        revised = re.sub(
+            r"(default=[\"'])\d+([\"'])", r"\g<1>2\g<2>", line, count=1
+        )
+        if revised == line:
+            revised = re.sub(
+                r"(thread_number\s*[=:]\s*)\d+", r"\g<1>2", line,
+                count=1, flags=re.I,
+            )
+        if revised != line:
+            lines[index] = revised
+            changed = True
+    if changed:
+        write(path, "".join(lines))
+        print("PATCH thread_number=2:", os.path.basename(path))
+    else:
+        info("thread_number already 2:", os.path.basename(path))

@@ -86,6 +86,43 @@ class ReleaseChecks(unittest.TestCase):
         self.assertIn("KODI - SELECT MODE", text)
         self.assertNotIn("KODI 2 - SELECT MODE", text)
 
+    def test_info_screen_lists_optimized_addons(self):
+        text = (ROOT / "mode-menu.py").read_text()
+        self.assertIn("OPTIMIZED ADD-ONS", text)
+        self.assertIn("Stream4me (plugin.video.s4me)", text)
+        self.assertIn("reopen Kodi once to apply its fix", text)
+
+    def test_no_hdmi_disables_first_modes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run(
+                ["python3", str(ROOT / "mode-menu.py")],
+                input="1\nq\n",
+                env={
+                    "KODI2_MENU": "cli",
+                    "KODI2_DATA": tmp,
+                    "KODI2_HDMI": "no",
+                    "PATH": "/usr/bin:/bin",
+                },
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertIn("HDMI NOT CONNECTED - modes 1/2 disabled", result.stdout)
+            self.assertIn("mode 1 disabled", result.stdout)
+            conf = pathlib.Path(tmp, "mode.conf")
+            self.assertTrue(not conf.exists() or conf.read_text().strip() != "1")
+
+    def test_patch_runs_after_kodi_exits(self):
+        text = (ROOT / "kodi2.sh").read_text()
+        self.assertGreater(
+            text.count('python3 "$APP_DIR/patch_s4me_search.py"'), 1
+        )
+
+    def test_patch_covers_service_and_threads(self):
+        text = (ROOT / "patch_s4me_search.py").read_text()
+        self.assertIn("SERVICE_EXT", text)
+        self.assertIn("thread_number", text)
+
     def test_menu_has_all_backends(self):
         text = (ROOT / "mode-menu.py").read_text()
         for name in ("gui_menu", "framebuffer_menu", "text_menu", "dialog_menu"):

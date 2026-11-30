@@ -44,6 +44,12 @@ INFO = (
     "   320x170 internal panel, Cardputer audio.",
     "F/X move, OK select, Canc back, ESC cancel.",
     "fn+S/D volume, ESC hold 3s exits Kodi.",
+    "",
+    "OPTIMIZED ADD-ONS",
+    "  - Stream4me (plugin.video.s4me)",
+    "No other add-on is optimized.",
+    "After installing an add-on, close and",
+    "reopen Kodi once to apply its fix.",
 )
 
 
@@ -82,12 +88,20 @@ def hdmi_available():
 HDMI = hdmi_available()
 
 
+def available_modes():
+    return (3,) if not HDMI else (1, 2, 3)
+
+
+def normalize_mode(mode):
+    return mode if mode in available_modes() else 3
+
+
 def read_default():
     try:
         with open(config_path(), encoding="utf-8") as handle:
             value = int(handle.read().strip())
         if value in (1, 2, 3):
-            return value
+            return normalize_mode(value)
     except (OSError, ValueError):
         pass
     return 3 if not HDMI else 1
@@ -157,18 +171,20 @@ def rgb565(data):
 # ------------------------------------------------------------------ text
 def text_menu(selected):
     """Fallback for SSH sessions and systems without a GUI."""
-    state = {"selected": selected, "info": False}
+    state = {"selected": normalize_mode(selected), "info": False}
     while True:
         print("\nKODI - SELECT MODE")
         if not HDMI:
-            print("HDMI NOT CONNECTED - modes 1/2 need HDMI")
+            print("HDMI NOT CONNECTED - modes 1/2 disabled")
         if state["info"]:
             for line in INFO:
                 print(line)
         else:
             for number, title, subtitle in ROWS:
+                disabled = not HDMI and number != 3
                 mark = ">" if number == state["selected"] else " "
-                print(f" {mark} {number}  {title}\n      {subtitle}")
+                suffix = "  [HDMI NOT CONNECTED]" if disabled else ""
+                print(f" {mark} {number}  {title}{suffix}\n      {subtitle}")
         print("1/2/3 direct, F/X move, Enter select, i info, q cancel")
         try:
             answer = input("Choice: ").strip().lower()
@@ -179,19 +195,17 @@ def text_menu(selected):
         if answer == "i":
             state["info"] = not state["info"]
         elif answer in ("f", "up"):
-            state["selected"] = (state["selected"] - 2) % 3 + 1
+            if HDMI:
+                state["selected"] = (state["selected"] - 2) % 3 + 1
         elif answer in ("x", "down"):
-            state["selected"] = state["selected"] % 3 + 1
+            if HDMI:
+                state["selected"] = state["selected"] % 3 + 1
         elif answer in ("", "enter", "ok"):
-            mode = state["selected"]
-            if not HDMI and mode != 3:
-                print(f"CONNECT HDMI FOR MODE {mode}")
-                continue
-            return 0, mode
+            return 0, state["selected"]
         elif answer in ("1", "2", "3"):
             mode = int(answer)
-            if not HDMI and mode != 3:
-                print(f"CONNECT HDMI FOR MODE {mode}")
+            if mode not in available_modes():
+                print(f"HDMI NOT CONNECTED - mode {mode} disabled")
                 continue
             return 0, mode
 
@@ -199,9 +213,11 @@ def text_menu(selected):
 # -------------------------------------------------------------- external
 def dialog_menu(selected):
     """Use a standard dialog when Python GUI bindings are unavailable."""
+    selected = normalize_mode(selected)
+    rows = tuple(row for row in ROWS if row[0] in available_modes())
     text = "Kodi - select mode"
     if not HDMI:
-        text += "\nHDMI not connected: modes 1/2 need HDMI"
+        text += "\nHDMI not connected: modes 1/2 disabled"
     for tool in ("zenity", "yad"):
         if not shutil.which(tool):
             continue
@@ -210,7 +226,7 @@ def dialog_menu(selected):
             "--title=Kodi - Select mode", f"--text={text}",
             "--column=Select", "--column=Mode", "--width=440", "--height=300",
         ]
-        for number, title, subtitle in ROWS:
+        for number, title, subtitle in rows:
             cmd += [
                 "TRUE" if number == selected else "FALSE",
                 f"{number} - {title} - {subtitle}",
@@ -222,20 +238,16 @@ def dialog_menu(selected):
         if proc.returncode != 0:
             return 2, selected
         out = proc.stdout.strip()
-        if out[:1] not in "123":
+        if not out[:1].isdigit():
             return 2, selected
         mode = int(out[0])
-        if not HDMI and mode != 3:
-            subprocess.run(
-                [tool, "--error", f"CONNECT HDMI FOR MODE {mode}"],
-                capture_output=True, check=False,
-            )
+        if mode not in available_modes():
             return 2, selected
         return 0, mode
 
     if shutil.which("kdialog"):
         cmd = ["kdialog", "--title", "Kodi - Select mode", "--radiolist", text]
-        for number, title, subtitle in ROWS:
+        for number, title, subtitle in rows:
             cmd += [f"{number} - {title}", subtitle,
                     "on" if number == selected else "off"]
         try:
@@ -244,15 +256,10 @@ def dialog_menu(selected):
             proc = None
         if proc is not None and proc.returncode == 0:
             out = proc.stdout.strip()
-            if out[:1] in "123":
+            if out[:1].isdigit():
                 mode = int(out[0])
-                if not HDMI and mode != 3:
-                    subprocess.run(
-                        ["kdialog", "--error", f"CONNECT HDMI FOR MODE {mode}"],
-                        capture_output=True, check=False,
-                    )
-                    return 2, selected
-                return 0, mode
+                if mode in available_modes():
+                    return 0, mode
     return text_menu(selected)
 
 
@@ -269,6 +276,7 @@ def gui_menu(selected):
     except Exception:
         return dialog_menu(selected)
 
+    selected = normalize_mode(selected)
     result = {"rc": 2, "mode": selected}
     state = {"selected": selected, "info": False, "warning": None}
 
@@ -322,11 +330,15 @@ def gui_menu(selected):
                 label.pack_forget()
             for index, label in enumerate(rows):
                 number, name, subtitle = ROWS[index]
-                active = number == state["selected"]
+                disabled = number not in available_modes()
+                active = number == state["selected"] and not disabled
+                shown = f"{number}   {name}\n    {subtitle}"
+                if disabled:
+                    shown += "\n    HDMI NOT CONNECTED"
                 label.configure(
-                    text=f"{number}   {name}\n    {subtitle}",
+                    text=shown,
                     bg="#1c4884" if active else "#141820",
-                    fg="#f5f8ff" if active else "#bec6d6",
+                    fg="#f5f8ff" if active else "#7d8799",
                 )
                 label.pack(fill="x", pady=2)
 
@@ -361,10 +373,12 @@ def gui_menu(selected):
             state["info"] = not state["info"]
             render()
         elif key in ("f", "up"):
-            state["selected"] = (state["selected"] - 2) % 3 + 1
+            if HDMI:
+                state["selected"] = (state["selected"] - 2) % 3 + 1
             render()
         elif key in ("x", "down"):
-            state["selected"] = state["selected"] % 3 + 1
+            if HDMI:
+                state["selected"] = state["selected"] % 3 + 1
             render()
         elif key in ("return", "kp_enter"):
             choose(state["selected"])
@@ -411,13 +425,16 @@ def render_fb(screen, selected, info, warning):
     else:
         y = 33
         for number, title, subtitle in ROWS:
-            active = number == selected
+            disabled = number not in available_modes()
+            active = number == selected and not disabled
+            if disabled:
+                subtitle = "HDMI NOT CONNECTED"
             draw.rectangle((3, y, WIDTH - 4, y + 28),
                            fill=(28, 72, 132) if active else (20, 24, 32))
-            color = (245, 248, 255) if active else (190, 198, 214)
+            color = (245, 248, 255) if active else (120, 130, 148)
             draw.text((9, y + 1), f"{number}  {title}", font=f_row, fill=color)
             draw.text((25, y + 16), subtitle, font=f_small,
-                      fill=(210, 218, 235) if active else (150, 160, 180))
+                      fill=(210, 218, 235) if active else (105, 112, 128))
             y += 31
     draw.line((0, 132, WIDTH, 132), fill=(60, 70, 90))
     draw.text((5, 136), "F/X move  OK select  i Info  ESC cancel",
@@ -439,7 +456,8 @@ def framebuffer_menu(selected):
     except OSError:
         return text_menu(selected)
 
-    state = {"selected": selected, "info": False, "warning": None}
+    state = {"selected": normalize_mode(selected), "info": False,
+             "warning": None}
     grabbed = False
     render_fb(screen, selected, False, None)
     try:
@@ -483,9 +501,11 @@ def framebuffer_menu(selected):
                 elif code == KEY_I:
                     state["info"] = not state["info"]
                 elif code == KEY_F:
-                    state["selected"] = (state["selected"] - 2) % 3 + 1
+                    if HDMI:
+                        state["selected"] = (state["selected"] - 2) % 3 + 1
                 elif code == KEY_X:
-                    state["selected"] = state["selected"] % 3 + 1
+                    if HDMI:
+                        state["selected"] = state["selected"] % 3 + 1
                 elif code == KEY_OK:
                     mode = state["selected"]
                     if not HDMI and mode != 3:
@@ -516,7 +536,7 @@ def main():
         else:
             backend = "cli"
 
-    selected = read_default()
+    selected = normalize_mode(read_default())
     try:
         if backend == "gui":
             rc, mode = gui_menu(selected)

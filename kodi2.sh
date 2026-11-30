@@ -215,6 +215,12 @@ else
     rc=${PIPESTATUS[0]}
 fi
 
+# An add-on installed while Kodi was running is patched here, ready for the
+# next launch. No watcher or polling process is needed.
+if [ -x "$APP_DIR/patch_s4me_search.py" ]; then
+    python3 "$APP_DIR/patch_s4me_search.py" >>"$LOG" 2>&1 || true
+fi
+
 if [ "$rc" -ne 0 ]; then
     log "Kodi exited with code $rc."
 else
