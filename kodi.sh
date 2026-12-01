@@ -4,7 +4,7 @@
 set -uo pipefail
 
 APP_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-DATA_DIR="${KODI_DATA:-${KODI_DIR:-$HOME/kodi}}"
+DATA_DIR="${KODI_DIR:-${KODI_DATA:-$HOME/kodi}}"
 LOG="$DATA_DIR/profile/.kodi/temp/start-kodi.log"
 MODE_CONF="$DATA_DIR/mode.conf"
 HDMI_SINK="alsa_output.platform-3f902000.hdmi.hdmi-stereo"
@@ -44,7 +44,8 @@ elif [ -n "${DISPLAY:-}" ]; then
     fi
 fi
 export KODI_GUI="$GUI_SESSION"
-export KODI_DATA="$DATA_DIR"
+export KODI_DIR="$DATA_DIR"
+unset KODI_DATA
 
 if command -v flock >/dev/null 2>&1; then
     exec 9>"$DATA_DIR/profile/.kodi/temp/start-kodi.lock"

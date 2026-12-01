@@ -6,12 +6,12 @@ import os
 import re
 import shutil
 
-KODI_DATA = (
-    os.environ.get("KODI_DATA")
-    or os.environ.get("KODI_DIR")
+DATA_DIR = (
+    os.environ.get("KODI_DIR")
+    or os.environ.get("KODI_DATA")
     or os.path.join(os.path.expanduser("~"), "kodi")
 )
-ADDON = os.path.join(KODI_DATA, "profile/.kodi/addons/plugin.video.s4me")
+ADDON = os.path.join(DATA_DIR, "profile/.kodi/addons/plugin.video.s4me")
 VERBOSE = os.environ.get("KODI_PATCH_VERBOSE", "") == "1"
 
 

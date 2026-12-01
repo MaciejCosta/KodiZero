@@ -68,8 +68,8 @@ INFO_FB = (
 
 def data_dir():
     return (
-        os.environ.get("KODI_DATA")
-        or os.environ.get("KODI_DIR")
+        os.environ.get("KODI_DIR")
+        or os.environ.get("KODI_DATA")
         or os.path.join(os.path.expanduser("~"), "kodi")
     )
 

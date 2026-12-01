@@ -21,7 +21,7 @@ except Exception:
     VirtualKeyboard = None
 
 DATA_DIR = (
-    os.environ.get("KODI_DATA")
+    os.environ.get("KODI_DIR") or os.environ.get("KODI_DATA")
     or os.environ.get("KODI_HOME")
     or os.path.join(os.path.expanduser("~"), "kodi")
 )
