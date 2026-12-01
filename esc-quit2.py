@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ESC-hold and physical key daemon for Kodi 2 (JSON-RPC port 8081)."""
+"""ESC-hold and physical key daemon for Kodi (JSON-RPC port 8081)."""
 
 import fcntl
 import glob
@@ -21,9 +21,9 @@ except Exception:
     VirtualKeyboard = None
 
 DATA_DIR = (
-    os.environ.get("KODI2_DATA")
-    or os.environ.get("KODI2_HOME")
-    or os.path.join(os.path.expanduser("~"), "kodi2")
+    os.environ.get("KODI_DATA")
+    or os.environ.get("KODI_HOME")
+    or os.path.join(os.path.expanduser("~"), "kodi")
 )
 
 
@@ -48,14 +48,14 @@ DEVICE = find_device()
 HOLD = float(os.environ.get("KODI_ESC_HOLD", "3"))
 URL = os.environ.get("KODI_ESC_URL", "http://127.0.0.1:8081/jsonrpc")
 LOG = os.path.join(DATA_DIR, "profile", ".kodi", "temp", "kodi.log")
-GUI = os.environ.get("KODI2_GUI", "no").lower() in ("1", "yes", "true", "y")
+GUI = os.environ.get("KODI_GUI", "no").lower() in ("1", "yes", "true", "y")
 
 EV_KEY = 1
 KEY_ESC = 1
 EVENT = struct.Struct("llHHi")
 EVENT_SIZE = EVENT.size
 EVIOCGRAB = 0x40044590
-DEBUG = os.environ.get("KODI2_DEBUG", "") == "1"
+DEBUG = os.environ.get("KODI_DEBUG", "") == "1"
 WINDOW_KEYBOARD = 10103
 QUIT_WAIT = 60
 SHUTDOWN_GRACE = 20
@@ -250,7 +250,7 @@ def main():
                             print(f"mod up src={code}", flush=True)
 
             if pressed_at is not None and now - pressed_at >= HOLD:
-                log("ESC held: quitting Kodi 2.")
+                log("ESC held: quitting Kodi.")
                 marker_offset = log_offset()
                 if not quit_kodi():
                     subprocess.call(["pkill", "-TERM", "-x", "kodi.bin"])

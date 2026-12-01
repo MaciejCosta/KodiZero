@@ -68,9 +68,9 @@ INFO_FB = (
 
 def data_dir():
     return (
-        os.environ.get("KODI2_DATA")
-        or os.environ.get("KODI2_DIR")
-        or os.path.join(os.path.expanduser("~"), "kodi2")
+        os.environ.get("KODI_DATA")
+        or os.environ.get("KODI_DIR")
+        or os.path.join(os.path.expanduser("~"), "kodi")
     )
 
 
@@ -90,7 +90,7 @@ def auto_hdmi():
 
 
 def hdmi_available():
-    value = os.environ.get("KODI2_HDMI", "").lower()
+    value = os.environ.get("KODI_HDMI", "").lower()
     if value in ("1", "yes", "true", "y"):
         return True
     if value in ("0", "no", "false", "n"):
@@ -128,7 +128,7 @@ def save(mode):
 
 
 def default_fb():
-    env = os.environ.get("KODI2_FB")
+    env = os.environ.get("KODI_FB")
     if env:
         return env
     link = "/dev/fb_lcd"
@@ -149,7 +149,7 @@ FB = default_fb()
 
 
 def input_device():
-    env = os.environ.get("KODI2_ESC_DEVICE")
+    env = os.environ.get("KODI_ESC_DEVICE")
     if env:
         return env
     if os.path.exists("/dev/input/event4"):
@@ -540,7 +540,7 @@ def framebuffer_menu(selected):
 
 # ------------------------------------------------------------------- main
 def main():
-    backend = os.environ.get("KODI2_MENU", "").lower()
+    backend = os.environ.get("KODI_MENU", "").lower()
     if backend not in ("gui", "fb", "cli"):
         if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
             backend = "gui"
@@ -558,7 +558,7 @@ def main():
         else:
             rc, mode = text_menu(selected)
     except Exception as exc:
-        if os.environ.get("KODI2_DEBUG") == "1":
+        if os.environ.get("KODI_DEBUG") == "1":
             print(f"menu fallback: {exc}", file=sys.stderr)
         rc, mode = text_menu(selected)
 

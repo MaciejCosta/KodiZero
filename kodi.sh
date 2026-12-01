@@ -4,8 +4,8 @@
 set -uo pipefail
 
 APP_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-DATA_DIR="${KODI2_DATA:-${KODI2_DIR:-$HOME/kodi2}}"
-LOG="$DATA_DIR/profile/.kodi/temp/start-kodi2.log"
+DATA_DIR="${KODI_DATA:-${KODI_DIR:-$HOME/kodi}}"
+LOG="$DATA_DIR/profile/.kodi/temp/start-kodi.log"
 MODE_CONF="$DATA_DIR/mode.conf"
 HDMI_SINK="alsa_output.platform-3f902000.hdmi.hdmi-stereo"
 ANALOG_SINK="alsa_output.platform-sound.stereo-fallback"
@@ -43,11 +43,11 @@ elif [ -n "${DISPLAY:-}" ]; then
         GUI_SESSION=yes
     fi
 fi
-export KODI2_GUI="$GUI_SESSION"
-export KODI2_DATA="$DATA_DIR"
+export KODI_GUI="$GUI_SESSION"
+export KODI_DATA="$DATA_DIR"
 
 if command -v flock >/dev/null 2>&1; then
-    exec 9>"$DATA_DIR/profile/.kodi/temp/start-kodi2.lock"
+    exec 9>"$DATA_DIR/profile/.kodi/temp/start-kodi.lock"
     flock -n 9 || { log "Another Kodi launch is running."; exit 0; }
 fi
 
@@ -67,7 +67,7 @@ if [ -f "$APP_DIR/config/advancedsettings.xml" ] && \
     cp "$APP_DIR/config/advancedsettings.xml" \
         "$DATA_DIR/profile/.kodi/userdata/advancedsettings.xml"
 fi
-if [ "${KODI2_NO_EGL_SHIM:-0}" != 1 ] && \
+if [ "${KODI_NO_EGL_SHIM:-0}" != 1 ] && \
    [ ! -f "$DATA_DIR/lib/kodi-no-egl-fence.so" ] && \
    [ -f "$APP_DIR/src/kodi-no-egl-fence.c" ] && command -v gcc >/dev/null 2>&1; then
     gcc -O2 -fPIC -shared -o "$DATA_DIR/lib/kodi-no-egl-fence.so" \
@@ -80,7 +80,7 @@ fi
 # Clear stale key grabs from an earlier session.
 pkill -f "$APP_DIR/esc-quit2.py" 2>/dev/null || true
 pkill -f "$APP_DIR/mode-menu.py" 2>/dev/null || true
-pkill -f "$APP_DIR/kodi2-panel-status.py" 2>/dev/null || true
+pkill -f "$APP_DIR/kodi-panel-status.py" 2>/dev/null || true
 sleep 0.3
 
 # ------------------------------------------------------------------- mode
@@ -93,10 +93,10 @@ HDMI_CONNECTED=no
 
 menu_rc=0
 if [ -x "$APP_DIR/mode-menu.py" ]; then
-    KODI2_HDMI="$HDMI_CONNECTED" python3 "$APP_DIR/mode-menu.py" >>"$LOG" 2>&1
+    KODI_HDMI="$HDMI_CONNECTED" python3 "$APP_DIR/mode-menu.py" >>"$LOG" 2>&1
     menu_rc=$?
 elif [ -x "$APP_DIR/mode-select.py" ]; then
-    KODI2_MENU=cli KODI2_HDMI="$HDMI_CONNECTED" python3 "$APP_DIR/mode-select.py" >>"$LOG" 2>&1
+    KODI_MENU=cli KODI_HDMI="$HDMI_CONNECTED" python3 "$APP_DIR/mode-select.py" >>"$LOG" 2>&1
     menu_rc=$?
 fi
 if [ "$menu_rc" -eq 2 ]; then
@@ -187,15 +187,15 @@ fi
 # A desktop compositor owns DRM and input; keep DISPLAY for Kodi and skip
 # the private mount namespace. On gh0st, force the DRM/GBM path instead.
 if [ "$GUI_SESSION" = yes ]; then
-    export KODI2_NO_ISOLATION=1
+    export KODI_NO_ISOLATION=1
 else
     unset DISPLAY WAYLAND_DISPLAY
 fi
 
 # The panel legend only makes sense when no compositor writes to the framebuffer.
 if [ "$GUI_SESSION" != yes ] && [ "$MODE" != 3 ] && \
-   [ -x "$APP_DIR/kodi2-panel-status.py" ] && [ -e /dev/fb0 ]; then
-    KODI2_MODE="$MODE" KODI2_LABEL="$LABEL" python3 "$APP_DIR/kodi2-panel-status.py" >>"$LOG" 2>&1 &
+   [ -x "$APP_DIR/kodi-panel-status.py" ] && [ -e /dev/fb0 ]; then
+    KODI_MODE="$MODE" KODI_LABEL="$LABEL" python3 "$APP_DIR/kodi-panel-status.py" >>"$LOG" 2>&1 &
     STATUS_PID=$!
 fi
 
@@ -208,10 +208,10 @@ fi
 
 log "Starting Kodi on $MONITOR ($LABEL)..."
 if [ "$MODE" = 3 ]; then
-    "$APP_DIR/kodi2-panel-run" 2>&1 | tee -a "$LOG"
+    "$APP_DIR/kodi-panel-run" 2>&1 | tee -a "$LOG"
     rc=${PIPESTATUS[0]}
 else
-    "$APP_DIR/kodi2-run" 2>&1 | tee -a "$LOG"
+    "$APP_DIR/kodi-run" 2>&1 | tee -a "$LOG"
     rc=${PIPESTATUS[0]}
 fi
 

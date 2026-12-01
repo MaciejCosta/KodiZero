@@ -1,9 +1,9 @@
 #define _GNU_SOURCE
 /*
- * kodi-no-egl-fence — workaround for Kodi 21.2 GBM fence leak.
+ * kodi-no-egl-fence — workaround for Kodi1.2 GBM fence leak.
  *
  * On this board Atomic DRM cannot be initialized, so Kodi falls back to the
- * off-screen/legacy path. Kodi 21.2 nevertheless creates an EGL fence because
+ * off-screen/legacy path. Kodi1.2 nevertheless creates an EGL fence because
  * the two sync extensions are advertised by Mesa. The resulting sync_file
  * descriptors are never consumed and leak one FD per frame until Kodi hits
  * RLIMIT_NOFILE and the renderer/CMA allocation starts failing.

@@ -6,13 +6,13 @@ import os
 import re
 import shutil
 
-KODI2_DATA = (
-    os.environ.get("KODI2_DATA")
-    or os.environ.get("KODI2_DIR")
-    or os.path.join(os.path.expanduser("~"), "kodi2")
+KODI_DATA = (
+    os.environ.get("KODI_DATA")
+    or os.environ.get("KODI_DIR")
+    or os.path.join(os.path.expanduser("~"), "kodi")
 )
-ADDON = os.path.join(KODI2_DATA, "profile/.kodi/addons/plugin.video.s4me")
-VERBOSE = os.environ.get("KODI2_PATCH_VERBOSE", "") == "1"
+ADDON = os.path.join(KODI_DATA, "profile/.kodi/addons/plugin.video.s4me")
+VERBOSE = os.environ.get("KODI_PATCH_VERBOSE", "") == "1"
 
 
 def info(*args):
@@ -55,7 +55,7 @@ def write(path, text):
 
 
 def backup_once(path):
-    backup = path + ".orig-kodi2"
+    backup = path + ".orig-kodi"
     if not os.path.isfile(backup):
         shutil.copy2(path, backup)
 
@@ -105,7 +105,7 @@ else:
 # MixDrop moved from mixdrop.ag to mxdrop.click. Try current domains before
 # reporting a dead link.
 MIXDROP_SOURCE = '''# -*- coding: utf-8 -*-
-# MIXDROP_FALLBACK_KODI2_V3
+# MIXDROP_FALLBACK_KODI_V3
 # MixDrop connector with domain fallback.
 
 from core import httptools, scrapertools
@@ -187,7 +187,7 @@ def get_filename(page_url):
 if os.path.isfile(MIXDROP_PY):
     backup_once(MIXDROP_PY)
     text = read(MIXDROP_PY)
-    if "MIXDROP_FALLBACK_KODI2_V3" not in text:
+    if "MIXDROP_FALLBACK_KODI_V3" not in text:
         write(MIXDROP_PY, MIXDROP_SOURCE)
         print("PATCH PY: mixdrop.py (domain fallback)")
     else:

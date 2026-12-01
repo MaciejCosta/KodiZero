@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Virtual keyboard for Kodi 2.
+"""Virtual keyboard for Kodi.
 
 The Cardputer sends the right Linux key codes; esc-quit2.py grabs event4
 and forwards every key here so Kodi also gets a full keyboard.
@@ -46,7 +46,7 @@ class VirtualKeyboard:
             setup = struct.pack(
                 "HHHH80sI",
                 BUS_USB, 0x1A86, 0x5344, 2,
-                b"Cardputer Kodi2 keys", 0,
+                b"Cardputer Kodi keys", 0,
             )
             fcntl.ioctl(self.fd, UI_DEV_SETUP, setup)
             fcntl.ioctl(self.fd, UI_DEV_CREATE)

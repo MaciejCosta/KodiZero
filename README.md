@@ -3,7 +3,7 @@
 Kodi for the Cardputer Zero. Watch on a TV or monitor through HDMI, or use the
 built-in screen when no HDMI cable is available.
 
-The app is called **Kodi** and keeps its own settings in `~/kodi2`. Your normal
+The app is called **Kodi** and keeps its own settings in `~/kodi`. Your normal
 Kodi setup in `~/.kodi` is not touched.
 
 This application is a **setup and launch script**: it prepares Kodi with
@@ -57,8 +57,7 @@ cd KodiZero
 ./install.sh
 ```
 
-The repository is private, so GitHub will ask for your username and an access
-token instead of a password. Ask the owner for access if you do not have it.
+If you prefer a ZIP file, download it from the GitHub page.
 
 `install.sh` adds **Kodi** to your application menu and prepares the app. On
 gh0st, run it once with `sudo` if you also want the icon in the launcher:
@@ -70,7 +69,7 @@ sudo ./install.sh
 Then open **Kodi** from the app menu. You can also start it directly:
 
 ```sh
-./kodi2.sh
+./kodi.sh
 ```
 
 ## Updates
@@ -83,13 +82,12 @@ git pull
 
 ## Where your data is
 
-Settings, add-ons and cache stay in `~/kodi2`. Nothing is written to `~/.kodi`.
+Settings, add-ons and cache stay in `~/kodi`. Nothing is written to `~/.kodi`.
 
 ## Notes
 
 - HDMI modes need an HDMI cable connected before you choose them.
 - The built-in screen is small, so that mode is only a fallback.
-- The repository is private until the app is published.
 
 ## License
 

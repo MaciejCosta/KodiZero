@@ -14,7 +14,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 def default_fb():
-    env = os.environ.get("KODI2_FB")
+    env = os.environ.get("KODI_FB")
     if env:
         return env
     link = "/dev/fb_lcd"
@@ -31,9 +31,9 @@ def default_fb():
     return "/dev/fb0"
 
 
-FB = os.environ.get("KODI2_FB") or default_fb()
-MODE = os.environ.get("KODI2_MODE", "1")
-LABEL = os.environ.get("KODI2_LABEL", "TV / HDMI audio")
+FB = os.environ.get("KODI_FB") or default_fb()
+MODE = os.environ.get("KODI_MODE", "1")
+LABEL = os.environ.get("KODI_LABEL", "TV / HDMI audio")
 WIDTH, HEIGHT = 320, 170
 
 FONT_REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"

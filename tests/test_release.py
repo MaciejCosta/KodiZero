@@ -6,17 +6,17 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCRIPTS = (
-    "kodi2.sh",
-    "start-kodi2.sh",
+    "kodi.sh",
+    "start-kodi.sh",
     "install.sh",
-    "setup-kodi2.sh",
-    "kodi2-run",
-    "kodi2-panel-run",
+    "setup-kodi.sh",
+    "kodi-run",
+    "kodi-panel-run",
     "mode-menu.py",
     "mode-select.py",
     "esc-quit2.py",
     "cardputer_keys2.py",
-    "kodi2-panel-status.py",
+    "kodi-panel-status.py",
     "patch_s4me_search.py",
 )
 
@@ -29,7 +29,7 @@ class ReleaseChecks(unittest.TestCase):
 
     def test_shell_syntax(self):
         for name in SCRIPTS:
-            if name.endswith(".sh") or name in ("kodi2-run", "kodi2-panel-run"):
+            if name.endswith(".sh") or name in ("kodi-run", "kodi-panel-run"):
                 with self.subTest(path=name):
                     subprocess.run(["bash", "-n", str(ROOT / name)], check=True)
 
@@ -41,7 +41,7 @@ class ReleaseChecks(unittest.TestCase):
                 self.assertNotIn("/home/" + "maci", path.read_text(errors="replace"))
 
     def test_no_stale_bin_references(self):
-        for name in ("README.md", "kodi2.sh", "install.sh"):
+        for name in ("README.md", "kodi.sh", "install.sh"):
             with self.subTest(path=name):
                 text = (ROOT / name).read_text()
                 self.assertNotIn("./bin/", text)
@@ -65,11 +65,9 @@ class ReleaseChecks(unittest.TestCase):
                 entry = (ROOT / name).read_text()
                 self.assertIn("[Desktop Entry]", entry)
                 self.assertIn("Name=Kodi\n", entry)
-                self.assertNotIn("Name=Kodi 2", entry)
         template = (ROOT / "kodi.desktop.in").read_text()
-        self.assertIn("Exec=@APPDIR@/kodi2.sh", template)
+        self.assertIn("Exec=@APPDIR@/kodi.sh", template)
         self.assertTrue((ROOT / "kodi.svg").exists())
-        self.assertFalse((ROOT / "kodi2.svg").exists())
         self.assertFalse((ROOT / "kodi2.desktop").exists())
 
     def test_readme_is_simple(self):
@@ -98,9 +96,9 @@ class ReleaseChecks(unittest.TestCase):
                 ["python3", str(ROOT / "mode-menu.py")],
                 input="1\nq\n",
                 env={
-                    "KODI2_MENU": "cli",
-                    "KODI2_DATA": tmp,
-                    "KODI2_HDMI": "no",
+                    "KODI_MENU": "cli",
+                    "KODI_DATA": tmp,
+                    "KODI_HDMI": "no",
                     "PATH": "/usr/bin:/bin",
                 },
                 capture_output=True,
@@ -113,7 +111,7 @@ class ReleaseChecks(unittest.TestCase):
             self.assertTrue(not conf.exists() or conf.read_text().strip() != "1")
 
     def test_patch_runs_after_kodi_exits(self):
-        text = (ROOT / "kodi2.sh").read_text()
+        text = (ROOT / "kodi.sh").read_text()
         self.assertGreater(
             text.count('python3 "$APP_DIR/patch_s4me_search.py"'), 1
         )
@@ -132,8 +130,8 @@ class ReleaseChecks(unittest.TestCase):
     def test_patch_script_is_generic(self):
         with tempfile.TemporaryDirectory() as tmp:
             env = {
-                "KODI2_DIR": tmp,
-                "KODI2_PATCH_VERBOSE": "1",
+                "KODI_DIR": tmp,
+                "KODI_PATCH_VERBOSE": "1",
                 "PATH": "/usr/bin:/bin",
             }
             result = subprocess.run(

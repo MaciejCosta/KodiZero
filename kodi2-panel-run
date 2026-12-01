@@ -1,7 +1,0 @@
-#!/usr/bin/env bash
-# Standalone runner: same environment as kodi2-run, no DRM isolation.
-set -uo pipefail
-
-KODI2_NO_ISOLATION=1
-export KODI2_NO_ISOLATION
-exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/kodi2-run" "$@"

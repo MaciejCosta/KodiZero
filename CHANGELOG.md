@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0 - 2026-12-01
+
+- Renamed app/data directory references from `kodi2` to `kodi` (`~/kodi`, `kodi.sh`, etc.).
+- Repository is now public.
+
 ## 1.4.0 - 2026-11-30
 
 - Added an Info screen listing optimized add-ons and the restart reminder.
@@ -15,7 +20,7 @@
 
 ## 1.2.0 - 2026-11-29
 
-- Renamed the visible app and mode selector to **Kodi**; only the data directory stays `kodi2`.
+- Renamed the visible app and mode selector to **Kodi**; only the data directory stays `kodi`.
 - Renamed the desktop entry and icon to `kodi.desktop` / `kodi.svg`.
 - `install.sh` now also registers the launcher in gh0st's app grid when possible.
 
