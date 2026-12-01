@@ -45,11 +45,9 @@ INFO = (
     "F/X move, OK select, Canc back, ESC cancel.",
     "fn+S/D volume, ESC hold 3s exits Kodi.",
     "",
-    "OPTIMIZED ADD-ONS",
-    "  - Stream4me (plugin.video.s4me)",
-    "No other add-on is optimized.",
-    "After installing an add-on, close and",
-    "reopen Kodi once to apply its fix.",
+    "ADD-ONS",
+    "  Need a fix? Ask or share one.",
+    "  Installed an add-on? Restart Kodi once.",
 )
 INFO_FB = (
     "TV: HDMI video + sound, TV remote",
@@ -58,11 +56,9 @@ INFO_FB = (
     "F/Z/X/C arrows  OK select",
     "Canc back  ESC 3s quit",
     "",
-    "OPTIMIZED ADD-ONS:",
-    " - Stream4me (plugin.video.s4me)",
-    "",
-    "Installed an add-on? Restart Kodi",
-    "once to apply its fix.",
+    "ADD-ONS",
+    " Need a fix? Ask or share one.",
+    " Installed one? Restart Kodi once.",
 )
 
 

@@ -17,6 +17,7 @@ SCRIPTS = (
     "esc-quit2.py",
     "cardputer_keys2.py",
     "kodi-panel-status.py",
+    "display_power.py",
     "patch_s4me_search.py",
 )
 
@@ -75,6 +76,9 @@ class ReleaseChecks(unittest.TestCase):
         self.assertIn("git clone", text)
         self.assertIn("not in an app store yet", text)
         self.assertNotIn("English", text)
+        self.assertNotIn("Stream4me", text)
+        self.assertNotIn("s4me", text)
+        self.assertIn("512 MB", text)
         for term in ("CMA", "DRM", "EGL", "JSON-RPC", "X11", "Wayland"):
             with self.subTest(term=term):
                 self.assertNotIn(term, text)
@@ -84,11 +88,32 @@ class ReleaseChecks(unittest.TestCase):
         self.assertIn("KODI - SELECT MODE", text)
         self.assertNotIn("KODI 2 - SELECT MODE", text)
 
-    def test_info_screen_lists_optimized_addons(self):
+    def test_info_screen_has_no_addon_list(self):
         text = (ROOT / "mode-menu.py").read_text()
-        self.assertIn("OPTIMIZED ADD-ONS", text)
-        self.assertIn("Stream4me (plugin.video.s4me)", text)
-        self.assertIn("reopen Kodi once to apply its fix", text)
+        self.assertNotIn("Stream4me", text)
+        self.assertNotIn("OPTIMIZED ADD-ONS", text)
+        self.assertIn("Need a fix? Ask or share one.", text)
+        self.assertIn("Restart Kodi once", text)
+
+    def test_hdmi_blanking_but_internal_panel_stays_on(self):
+        text = (ROOT / "kodi.sh").read_text()
+        self.assertIn('hdmi = mode in ("1", "2")', text)
+        self.assertIn(
+            '"screensaver.mode": "screensaver.xbmc.builtin.black" if hdmi else ""',
+            text,
+        )
+        self.assertIn('"screensaver.time": "1" if hdmi else "10"', text)
+        self.assertIn(
+            '"videoscreen.blankdisplays": "true" if hdmi else "false"', text
+        )
+
+    def test_first_key_wakes_display(self):
+        text = (ROOT / "esc-quit2.py").read_text()
+        self.assertIn("from display_power import wake_display", text)
+        self.assertIn("wake_display()", text)
+        power = (ROOT / "display_power.py").read_text()
+        self.assertIn("def wake_display()", power)
+        self.assertIn("/sys/class/graphics/fb*/blank", power)
 
     def test_no_hdmi_disables_first_modes(self):
         with tempfile.TemporaryDirectory() as tmp:

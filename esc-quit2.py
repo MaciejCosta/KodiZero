@@ -20,6 +20,12 @@ except Exception:
     MODIFIER_KEYS = set()
     VirtualKeyboard = None
 
+try:
+    from display_power import wake_display
+except Exception:
+    def wake_display():
+        return None
+
 DATA_DIR = (
     os.environ.get("KODI_DIR") or os.environ.get("KODI_DATA")
     or os.environ.get("KODI_HOME")
@@ -228,6 +234,8 @@ def main():
                     _, _, etype, code, value = EVENT.unpack_from(data, offset)
                     if etype != EV_KEY:
                         continue
+                    if value == 1:
+                        wake_display()
                     if code == KEY_ESC:
                         if value == 1:
                             pressed_at = now

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0 - 2026-12-01
+
+- Removed Stream4me and the optimized add-on list from the README and Info screen.
+- HDMI modes now blank the external screen after one minute of inactivity.
+- The Cardputer panel stays on and is set to full brightness at startup.
+- The first key press wakes a blanked screen; no password prompt is used.
+
 ## 1.5.0 - 2026-12-01
 
 - Renamed app/data directory references from `kodi2` to `kodi` (`~/kodi`, `kodi.sh`, etc.).

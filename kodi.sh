@@ -30,6 +30,11 @@ stop_daemons() {
 }
 trap stop_daemons EXIT INT TERM
 
+# The panel can boot dimmed or blanked. Make it bright before anything is drawn.
+if [ -f "$APP_DIR/display_power.py" ]; then
+    python3 "$APP_DIR/display_power.py" >>"$LOG" 2>&1 || true
+fi
+
 # A graphical session means X11/Wayland owns the display and the input device.
 GUI_SESSION=no
 if [ -n "${WAYLAND_DISPLAY:-}" ]; then
@@ -119,11 +124,14 @@ case "$MODE" in
 esac
 
 # --------------------------------------------------------------- profile
-python3 - "$DATA_DIR/profile/.kodi/userdata/guisettings.xml" "$MONITOR" "$AUDIO" <<'PY'
+# HDMI: blank the external screen after one idle minute and wake it on input.
+# Internal panel: keep it on, and use a valid Kodi screensaver time.
+python3 - "$DATA_DIR/profile/.kodi/userdata/guisettings.xml" "$MONITOR" "$AUDIO" "$MODE" <<'PY'
 import re
 import sys
 
-path, monitor, audio = sys.argv[1:]
+path, monitor, audio, mode = sys.argv[1:]
+hdmi = mode in ("1", "2")
 try:
     with open(path, encoding="utf-8") as handle:
         text = handle.read()
@@ -134,12 +142,13 @@ values = {
     "videoscreen.monitor": monitor,
     "videoscreen.noofbuffers": "2",
     "videoscreen.limitguisize": "3",
-    "videoscreen.blankdisplays": "false",
+    "videoscreen.blankdisplays": "true" if hdmi else "false",
     "videoplayer.adjustrefreshrate": "0",
     "videoplayer.useprimedecoder": "true",
     "videoplayer.hqscalers": "0",
-    "screensaver.mode": "",
-    "screensaver.time": "0",
+    "screensaver.mode": "screensaver.xbmc.builtin.black" if hdmi else "",
+    "screensaver.time": "1" if hdmi else "10",
+    "screensaver.disableforaudio": "false" if hdmi else "true",
     "screensaver.usedimonpause": "false",
     "filecache.buffermode": "1",
     "filecache.memorysize": "16",

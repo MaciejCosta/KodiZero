@@ -7,8 +7,7 @@ The app is called **Kodi** and keeps its own settings in `~/kodi`. Your normal
 Kodi setup in `~/.kodi` is not touched.
 
 This application is a **setup and launch script**: it prepares Kodi with
-settings suited to the Cardputer and applies fixes only to the add-ons listed
-below. It does not include Kodi add-ons by itself.
+settings suited to the Cardputer. It does not include Kodi add-ons by itself.
 
 ## What you can do
 
@@ -28,24 +27,19 @@ time you open the app. Nothing starts automatically.
 - Hold `ESC` for 3 seconds to close Kodi
 - `i`: open the Info screen
 
-## Optimized add-ons
+## Add-ons
 
-Only this add-on is optimized at the moment:
+This app does not install add-ons. You can install any add-on you want from
+inside Kodi.
 
-| Add-on | What is fixed |
-|---|---|
-| **Stream4me** (`plugin.video.s4me`) | Removes heavy images from search banners, fixes MixDrop links, and stops its background service. |
+If you find an add-on that needs to be optimized because 512 MB of RAM can make
+it crash, you are welcome to ask for it to be added, or to create the fix
+yourself and share it.
 
-No other add-on is preinstalled or optimized. You can install any add-on you
-want from inside Kodi.
-
-**After installing an add-on, close and reopen Kodi once** so the optimization
-can be applied. The Info screen in the app shows the same reminder.
-
-If you want to optimize another add-on yourself, the most useful fix is to
-remove images from its catalog banners and thumbnails. Those remote images are
-what slow down or crash this small board. This has to be done per add-on: there
-is no single safe switch that works for every add-on.
+The most useful fix is usually to remove images from an add-on's catalog
+banners and thumbnails. Those remote images are what slow down or crash this
+small board. This has to be done per add-on: there is no single safe switch
+that works for every add-on.
 
 ## Download and install (no store yet)
 
@@ -87,7 +81,8 @@ Settings, add-ons and cache stay in `~/kodi`. Nothing is written to `~/.kodi`.
 ## Notes
 
 - HDMI modes need an HDMI cable connected before you choose them.
-- The built-in screen is small, so that mode is only a fallback.
+- With HDMI, the screen turns off after one minute of inactivity. Any key wakes it.
+- The built-in screen stays on when you use it by itself. It is small, so that mode is only a fallback.
 
 ## License
 
