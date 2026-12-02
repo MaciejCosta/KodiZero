@@ -101,9 +101,8 @@ def render():
             d.text((10, y), text, font=info, fill=(195, 205, 225))
         y += 18 if text else 10
 
-    d.line((0, 132, WIDTH, 132), fill=(60, 70, 90))
-    d.text((6, 136), "Cardputer panel stays on this screen.", font=small, fill=(150, 165, 190))
-    d.text((6, 149), "Hold ESC for 3 seconds to quit Kodi.", font=small, fill=(150, 165, 190))
+    d.line((0, 138, WIDTH, 138), fill=(60, 70, 90))
+    d.text((6, 146), "Hold ESC for 3 seconds to quit Kodi.", font=small, fill=(150, 165, 190))
     return img
 
 

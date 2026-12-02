@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.7.0 - 2026-12-02
+
+- Removed the redundant line at the bottom of the Cardputer panel legend.
+- Added three photos to the README gallery.
+
 ## 1.6.0 - 2026-12-01
 
 - Removed Stream4me and the optimized add-on list from the README and Info screen.

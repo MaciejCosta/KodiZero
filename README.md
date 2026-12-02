@@ -9,6 +9,14 @@ Kodi setup in `~/.kodi` is not touched.
 This application is a **setup and launch script**: it prepares Kodi with
 settings suited to the Cardputer. It does not include Kodi add-ons by itself.
 
+## Gallery
+
+<p align="center">
+  <a href="docs/kodi-1.jpg"><img src="docs/kodi-1.jpg" alt="Kodi on the Cardputer Zero, photo 1" width="31%"></a>
+  <a href="docs/kodi-2.jpg"><img src="docs/kodi-2.jpg" alt="Kodi on the Cardputer Zero, photo 2" width="31%"></a>
+  <a href="docs/kodi-3.jpg"><img src="docs/kodi-3.jpg" alt="Kodi on the Cardputer Zero, photo 3" width="31%"></a>
+</p>
+
 ## What you can do
 
 - **TV / HDMI (recommended)** — picture and sound on the TV; the TV remote works.

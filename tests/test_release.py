@@ -88,6 +88,17 @@ class ReleaseChecks(unittest.TestCase):
         self.assertIn("KODI - SELECT MODE", text)
         self.assertNotIn("KODI 2 - SELECT MODE", text)
 
+    def test_panel_legend_has_no_redundant_line(self):
+        text = (ROOT / "kodi-panel-status.py").read_text()
+        self.assertNotIn("Cardputer panel stays on this screen.", text)
+
+    def test_readme_gallery_images_exist(self):
+        text = (ROOT / "README.md").read_text()
+        for name in ("docs/kodi-1.jpg", "docs/kodi-2.jpg", "docs/kodi-3.jpg"):
+            with self.subTest(image=name):
+                self.assertIn(name, text)
+                self.assertTrue((ROOT / name).is_file())
+
     def test_info_screen_has_no_addon_list(self):
         text = (ROOT / "mode-menu.py").read_text()
         self.assertNotIn("Stream4me", text)
