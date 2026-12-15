@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# HDMI runner. Hides the internal SPI panel when a private mount namespace
-# is available (user namespace or sudo), then starts Kodi.
+# HDMI runner. Hides the internal SPI panel via an LD_PRELOAD libdrm filter
+# (which works inside gh0st's bwrap sandbox where user namespaces and sudo are
+# unavailable), falling back to a private mount namespace if the shim is absent.
 set -uo pipefail
 
 APP_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -20,11 +21,81 @@ USER_ID=$(id -u "$RUN_USER" 2>/dev/null || id -u)
 GROUP_ID=$(id -g "$RUN_USER" 2>/dev/null || id -g)
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}"
 
+find_shim() {
+    local name="$1"
+    if [ -f "$APP_DIR/lib/$name" ]; then
+        printf '%s\n' "$APP_DIR/lib/$name"
+    elif [ -f "$DATA_DIR/lib/$name" ]; then
+        printf '%s\n' "$DATA_DIR/lib/$name"
+    fi
+}
+
+find_internal_panel() {
+    local panel=""
+    panel=$(readlink -f /dev/dri/cardputer-zero-internal 2>/dev/null || true)
+    if [ -n "$panel" ] && [ -c "$panel" ]; then
+        printf '%s\n' "$panel"
+        return 0
+    fi
+    local conn base card drv hdmi_card=""
+    for conn in /sys/class/drm/card*-SPI-*; do
+        [ -e "$conn" ] || continue
+        base=$(basename "$conn")
+        card="/dev/dri/${base%%-*}"
+        if [ -c "$card" ]; then
+            printf '%s\n' "$card"
+            return 0
+        fi
+    done
+    # Stock OS / custom kernel fallback: match SPI/DBI/ST7789 panel drivers.
+    for card_sys in /sys/class/drm/card[0-9]*; do
+        base=$(basename "$card_sys")
+        case "$base" in *-*) continue ;; esac
+        drv=$(basename "$(readlink -f "$card_sys/device/driver" 2>/dev/null || true)")
+        case "${drv,,}" in
+            *mipi*|*dbi*|*st7789*|*panel*)
+                card="/dev/dri/$base"
+                if [ -c "$card" ]; then
+                    printf '%s\n' "$card"
+                    return 0
+                fi
+                ;;
+        esac
+    done
+    # Last fallback: if another card owns HDMI-A-1, hide the non-HDMI card.
+    for conn in /sys/class/drm/card*-HDMI-*; do
+        [ -e "$conn" ] || continue
+        base=$(basename "$conn")
+        hdmi_card="${base%%-*}"
+        break
+    done
+    if [ -n "$hdmi_card" ]; then
+        for card_sys in /sys/class/drm/card[0-9]*; do
+            base=$(basename "$card_sys")
+            case "$base" in *-*) continue ;; esac
+            [ "$base" = "$hdmi_card" ] && continue
+            card="/dev/dri/$base"
+            if [ -c "$card" ]; then
+                printf '%s\n' "$card"
+                return 0
+            fi
+        done
+    fi
+    return 1
+}
+
 launch_env() {
-    local preload=''
-    if [ -f "$DATA_DIR/lib/kodi-no-egl-fence.so" ] && \
-       [ "${KODI_NO_EGL_SHIM:-0}" != 1 ]; then
-        preload="$DATA_DIR/lib/kodi-no-egl-fence.so"
+    local preload=""
+    local egl_shim="" drm_shim=""
+    if [ "${KODI_NO_EGL_SHIM:-0}" != 1 ]; then
+        egl_shim=$(find_shim kodi-no-egl-fence.so || true)
+        [ -n "$egl_shim" ] && preload="$egl_shim"
+    fi
+    if [ -n "${KODI_HIDE_DRM:-}" ] && [ "${KODI_NO_DRM_SHIM:-0}" != 1 ]; then
+        drm_shim=$(find_shim kodi-drm-filter.so || true)
+        if [ -n "$drm_shim" ]; then
+            preload="${preload:+$preload:}$drm_shim"
+        fi
     fi
     local -a env_args=(
         "HOME=$PROFILE"
@@ -33,28 +104,47 @@ launch_env() {
         "XDG_RUNTIME_DIR=$RUNTIME_DIR"
     )
     [ -n "$preload" ] && env_args+=("LD_PRELOAD=$preload")
+    if [ -n "${KODI_HIDE_DRM:-}" ] && [ -n "$drm_shim" ]; then
+        env_args+=("KODI_HIDE_DRM=$KODI_HIDE_DRM")
+    else
+        unset KODI_HIDE_DRM
+    fi
     # KODI_DATA collides with Kodi's own data-dir env var; never pass it.
     unset KODI_DATA
+
+    local -a kodi_args=(--standalone)
+    if [ -n "${KODI_AUDIO_BACKEND:-}" ]; then
+        kodi_args+=("--audio-backend=$KODI_AUDIO_BACKEND")
+    fi
 
     if [ "$(id -u)" -eq 0 ] && [ "${KODI_USERNS:-0}" != 1 ] && \
        command -v setpriv >/dev/null 2>&1; then
         exec setpriv --reuid="$USER_ID" --regid="$GROUP_ID" --init-groups \
             --inh-caps=-all --bounding-set=-all \
-            env "${env_args[@]}" /usr/bin/kodi --standalone
+            env "${env_args[@]}" /usr/bin/kodi "${kodi_args[@]}"
     fi
-    exec env "${env_args[@]}" /usr/bin/kodi --standalone
+    exec env "${env_args[@]}" /usr/bin/kodi "${kodi_args[@]}"
 }
 
-# On a desktop compositor, DRM isolation is not useful; run as a normal app.
+# On a desktop compositor or Mode 3 (panel), DRM isolation is not used.
 if [ "${KODI_NO_ISOLATION:-0}" = 1 ]; then
+    unset KODI_HIDE_DRM
+    launch_env
+fi
+
+# Prefer the userspace LD_PRELOAD libdrm filter: works inside gh0st's bwrap
+# sandbox (--disable-userns) without user namespaces, mount, or sudo.
+PANEL_DEV=$(find_internal_panel || true)
+DRM_SHIM=$(find_shim kodi-drm-filter.so || true)
+if [ "${KODI_NO_DRM_SHIM:-0}" != 1 ] && [ -n "$PANEL_DEV" ] && [ -n "$DRM_SHIM" ]; then
+    export KODI_HIDE_DRM="$PANEL_DEV"
     launch_env
 fi
 
 if [ "$(id -u)" -eq 0 ]; then
     mount --make-rprivate / 2>/dev/null || true
-    panel=$(readlink -f /dev/dri/cardputer-zero-internal 2>/dev/null || true)
-    if [ -n "$panel" ] && [ -c "$panel" ]; then
-        mount --bind /dev/null "$panel" 2>/dev/null || true
+    if [ -n "$PANEL_DEV" ] && [ -c "$PANEL_DEV" ]; then
+        mount --bind /dev/null "$PANEL_DEV" 2>/dev/null || true
     fi
     launch_env
 fi

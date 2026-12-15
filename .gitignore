@@ -5,3 +5,5 @@ profile/
 mode.conf
 *.log
 .DS_Store
+build/
+dist/

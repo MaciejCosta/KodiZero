@@ -50,7 +50,8 @@ chmod 0755 "$APP_DIR/kodi.sh" "$APP_DIR/kodi-run" \
     "$APP_DIR/kodi-panel-run" "$APP_DIR/start-kodi.sh" \
     "$APP_DIR/mode-menu.py" "$APP_DIR/mode-select.py" \
     "$APP_DIR/esc-quit2.py" "$APP_DIR/cardputer_keys2.py" \
-    "$APP_DIR/kodi-panel-status.py" "$APP_DIR/patch_s4me_search.py"
+    "$APP_DIR/kodi-panel-status.py" "$APP_DIR/audio_route.py" \
+    "$APP_DIR/display_power.py" "$APP_DIR/patch_s4me_search.py"
 
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database "$DEST" 2>/dev/null || true

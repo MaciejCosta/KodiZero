@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name={{APP_NAME}}
+GenericName=Media Center
+Comment=Kodi for M5Stack Cardputer Zero
+Exec={{APP_EXEC}}
+Icon={{APP_ICON}}
+Terminal={{APP_TERMINAL}}
+Categories=AudioVideo;Video;Player;
+X-Gh0st-Bars=none
+X-Gh0st-Sandbox=false
+Sysplause={{APP_SYSPLAUSE}}

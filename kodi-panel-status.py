@@ -12,11 +12,19 @@ import time
 
 from PIL import Image, ImageDraw, ImageFont
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from display_power import is_panel_on
+except Exception:
+    def is_panel_on():
+        return True
+
 
 def default_fb():
-    env = os.environ.get("KODI_FB")
-    if env:
-        return env
+    for var in ("KODI_FB", "APPLAUNCH_LINUX_FBDEV_DEVICE", "LV_LINUX_FBDEV_DEVICE"):
+        env = os.environ.get(var)
+        if env and os.path.exists(env):
+            return os.path.realpath(env)
     link = "/dev/fb_lcd"
     if os.path.islink(link) or os.path.exists(link):
         return os.path.realpath(link)
@@ -26,7 +34,7 @@ def default_fb():
                 name = handle.read().strip().lower()
         except OSError:
             continue
-        if "panel" in name or "lcd" in name:
+        if any(tok in name for tok in ("panel", "lcd", "st7789", "mipi", "dbi")):
             return "/dev/" + os.path.basename(os.path.dirname(path))
     return "/dev/fb0"
 
@@ -90,7 +98,7 @@ def render():
         "OK = select    Canc = back",
         "fn+S / fn+D = volume",
         "",
-        "HOLD ESC 3s TO EXIT",
+        "HOLD ESC 2s TO EXIT",
     ]
     y = 66
     for text in lines:
@@ -102,7 +110,7 @@ def render():
         y += 18 if text else 10
 
     d.line((0, 138, WIDTH, 138), fill=(60, 70, 90))
-    d.text((6, 146), "Hold ESC for 3 seconds to quit Kodi.", font=small, fill=(150, 165, 190))
+    d.text((6, 146), "Hold ESC for 2 seconds to quit Kodi.", font=small, fill=(150, 165, 190))
     return img
 
 
@@ -117,11 +125,18 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
 
-    # Convert once; the loop only writes cached bytes.
+    # Draw once, then only redraw on wake from standby or gentle 5s refresh.
     pixels = rgb565(render().getdata())
+    was_on = False
+    last_draw = 0.0
     try:
         while running:
-            screen.draw_bytes(pixels)
+            on_now = is_panel_on()
+            now = time.monotonic()
+            if on_now and (not was_on or now - last_draw >= 5.0):
+                screen.draw_bytes(pixels)
+                last_draw = now
+            was_on = on_now
             time.sleep(0.5)
     finally:
         screen.restore()

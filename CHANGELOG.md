@@ -1,9 +1,21 @@
 # Changelog
 
+## 1.8.0 - 2026-12-15
+
+- Added userspace `kodi-drm-filter.so` (`LD_PRELOAD`) so HDMI modes work inside sandboxed Store launches where user namespaces and `sudo` are unavailable.
+- Precompiled ARM64 shims (`kodi-no-egl-fence.so`, `kodi-drm-filter.so`) in the `.deb` package so fresh installs do not require `gcc`.
+- Added `audio_route.py` (with event-driven `pactl subscribe` watcher) to activate the HDMI audio profile, route Mode 1 strictly to TV audio, keep Modes 2/3 on the Cardputer speaker while preserving the user's speaker volume, support PulseAudio no-mic sandboxes and ALSA fallback, and restore speaker mute on exit.
+- Switched physical keyboard forwarding to Kodi's localhost EventServer so `F/Z/X/C` arrows, full typing in search boxes, `OK`, `Canc`, and `fn+S`/`fn+D` volume work inside sandboxed launches without `/dev/uinput`.
+- Added 1-minute Cardputer panel backlight standby in HDMI modes (1 & 2) and the mode menu (with live HDMI cable hotplug detection), while keeping the TV/monitor active and keeping Mode 3 awake.
+- Shortened `ESC` hold to quit from 2.5s to 2s.
+- Added `kodi-inputstream-adaptive` to package dependencies and improved stock Cardputer Zero OS (`APPLaunch`) compatibility: `APPLAUNCH_LINUX_*` device env vars, `tca8418c` keypad auto-detection, fresh-install `guisettings.xml` bootstrap with atomic writes, and `start-kodi.log` size cap.
+
 ## 1.7.0 - 2026-12-02
 
 - Removed the redundant line at the bottom of the Cardputer panel legend.
 - Added three photos to the README gallery.
+- Added CardputerZero Store metadata and ARM64 packaging.
+- Switched the app and Store icon to the official Kodi artwork.
 
 ## 1.6.0 - 2026-12-01
 

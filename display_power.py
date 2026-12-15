@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep the Cardputer panel bright and wake it when a key is pressed.
+"""Control the Cardputer panel backlight (wake / standby).
 
 Writes only to sysfs files that are already writable by the user. An existing
 passwordless sudo rule is used only if the kernel denies direct access; the
@@ -13,9 +13,11 @@ import shutil
 import subprocess
 
 FB_BLANK_GLOB = "/sys/class/graphics/fb*/blank"
+BACKLIGHT_GLOB = "/sys/class/backlight/*"
 
 _sudo_checked = False
 _sudo_ok = False
+_saved_brightness = {}
 
 
 def _read(path):
@@ -50,13 +52,39 @@ def _sudo_available():
     return _sudo_ok
 
 
-def panel_on():
-    """Set every writable backlight to its full brightness."""
+def is_panel_on():
+    """Return True if any backlight reports a non-zero brightness (or none exist)."""
+    roots = glob.glob(BACKLIGHT_GLOB)
+    if not roots:
+        return True
+    for root in roots:
+        val = _read(os.path.join(root, "brightness"))
+        if val.isdigit() and int(val) > 0:
+            return True
+    return False
+
+
+def panel_off():
+    """Turn off the Cardputer panel backlight (standby), remembering brightness."""
     changed = False
-    for root in glob.glob("/sys/class/backlight/*"):
-        maximum = _read(os.path.join(root, "max_brightness"))
+    for root in glob.glob(BACKLIGHT_GLOB):
         path = os.path.join(root, "brightness")
-        if maximum.isdigit() and _write(path, maximum):
+        current = _read(path)
+        if current.isdigit() and int(current) > 0:
+            _saved_brightness[root] = current
+        if _write(path, 0):
+            changed = True
+    return changed
+
+
+def panel_on():
+    """Restore every writable backlight to its saved or maximum brightness."""
+    changed = False
+    for root in glob.glob(BACKLIGHT_GLOB):
+        maximum = _read(os.path.join(root, "max_brightness"))
+        target = _saved_brightness.get(root) or maximum
+        path = os.path.join(root, "brightness")
+        if target and target.isdigit() and int(target) > 0 and _write(path, target):
             changed = True
     return changed
 

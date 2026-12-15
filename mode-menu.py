@@ -12,6 +12,17 @@ import shutil
 import struct
 import subprocess
 import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from display_power import panel_off, wake_display
+except Exception:
+    def panel_off():
+        return False
+
+    def wake_display():
+        return None
 
 try:
     from PIL import Image, ImageDraw, ImageFont
@@ -24,8 +35,10 @@ EV_KEY = 1
 EVIOCGRAB = 0x40044590
 
 KEY_ESC, KEY_1, KEY_2, KEY_3 = 1, 2, 3, 4
+KEY_BACKSPACE = 14
 KEY_I, KEY_OK, KEY_CANC = 23, 28, 111
 KEY_F, KEY_X = 33, 45
+PANEL_STANDBY = float(os.environ.get("KODI_PANEL_STANDBY", "60"))
 
 FONT_REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
@@ -43,7 +56,7 @@ INFO = (
     "3 Standalone (not recommended)",
     "   320x170 internal panel, Cardputer audio.",
     "F/X move, OK select, Canc back, ESC cancel.",
-    "fn+S/D volume, ESC hold 3s exits Kodi.",
+    "fn+S/D volume, ESC hold 2s exits Kodi.",
     "",
     "ADD-ONS",
     "  Need a fix? Ask or share one.",
@@ -54,7 +67,7 @@ INFO_FB = (
     "Monitor: HDMI video + speakers",
     "Standalone: small panel, no HDMI",
     "F/Z/X/C arrows  OK select",
-    "Canc back  ESC 3s quit",
+    "Canc back  ESC 2s quit",
     "",
     "ADD-ONS",
     " Need a fix? Ask or share one.",
@@ -85,15 +98,23 @@ def auto_hdmi():
     return False
 
 
-def hdmi_available():
+def hdmi_override():
     value = os.environ.get("KODI_HDMI", "").lower()
     if value in ("1", "yes", "true", "y"):
         return True
     if value in ("0", "no", "false", "n"):
         return False
+    return None
+
+
+def hdmi_available():
+    forced = hdmi_override()
+    if forced is not None:
+        return forced
     return auto_hdmi()
 
 
+HDMI_FORCED = hdmi_override() is not None
 HDMI = hdmi_available()
 
 
@@ -124,9 +145,10 @@ def save(mode):
 
 
 def default_fb():
-    env = os.environ.get("KODI_FB")
-    if env:
-        return env
+    for var in ("KODI_FB", "APPLAUNCH_LINUX_FBDEV_DEVICE", "LV_LINUX_FBDEV_DEVICE"):
+        env = os.environ.get(var)
+        if env and os.path.exists(env):
+            return os.path.realpath(env)
     link = "/dev/fb_lcd"
     if os.path.islink(link) or os.path.exists(link):
         return os.path.realpath(link)
@@ -136,7 +158,7 @@ def default_fb():
                 name = handle.read().strip().lower()
         except OSError:
             continue
-        if "panel" in name or "lcd" in name:
+        if any(tok in name for tok in ("panel", "lcd", "st7789", "mipi", "dbi")):
             return "/dev/" + os.path.basename(os.path.dirname(path))
     return "/dev/fb0"
 
@@ -145,19 +167,41 @@ FB = default_fb()
 
 
 def input_device():
-    env = os.environ.get("KODI_ESC_DEVICE")
-    if env:
-        return env
-    if os.path.exists("/dev/input/event4"):
-        return "/dev/input/event4"
+    for var in (
+        "KODI_ESC_DEVICE",
+        "APPLAUNCH_LINUX_KEYBOARD_DEVICE",
+        "LV_LINUX_KEYBOARD_DEVICE",
+    ):
+        env = os.environ.get(var)
+        if env and os.path.exists(env):
+            return env
+    link = "/dev/input/cardputer-zero-internal"
+    if os.path.islink(link) or os.path.exists(link):
+        real = os.path.realpath(link)
+        if os.path.exists(real):
+            return real
+    candidates = []
     for path in sorted(glob.glob("/sys/class/input/event*/device/name")):
         try:
             with open(path, encoding="utf-8") as handle:
                 name = handle.read().strip().lower()
         except OSError:
             continue
-        if "cardputer" in name or "keyboard" in name:
-            return "/dev/input/" + path.split("/")[4]
+        dev = "/dev/input/" + path.split("/")[4]
+        if not os.path.exists(dev):
+            continue
+        candidates.append((dev, name))
+    for dev, name in candidates:
+        if any(tok in name for tok in ("tca8418", "cardputer", "gh0st app keyboard", "keypad")):
+            if "cardputer kodi keys" not in name:
+                return dev
+    for dev, name in candidates:
+        if "keyboard" in name and not any(
+            bad in name for bad in ("hdmi", "headphone", "gpio_ir", "ir_recv", "cardputer kodi keys")
+        ):
+            return dev
+    if os.path.exists("/dev/input/event4"):
+        return "/dev/input/event4"
     return ""
 
 
@@ -269,6 +313,8 @@ def dialog_menu(selected):
                 mode = int(out[0])
                 if mode in available_modes():
                     return 0, mode
+    if not sys.stdin.isatty() and os.path.exists(FB) and Image is not None and input_device():
+        return framebuffer_menu(selected)
     return text_menu(selected)
 
 
@@ -317,7 +363,7 @@ def gui_menu(selected):
     footer = tk.Label(
         root,
         text=("1/2/3 direct, F/X move, OK select, i Info, ESC cancel\n"
-              "F/Z/X/C arrows, fn+S/D volume, Canc back, ESC hold 3s quit"),
+              "F/Z/X/C arrows, fn+S/D volume, Canc back, ESC hold 2s quit"),
         justify="left", font=("DejaVu Sans", 8), pady=6,
     )
     footer.pack(fill="x")
@@ -450,7 +496,7 @@ def render_fb(screen, selected, info, warning):
               font=f_small, fill=(200, 210, 230))
     draw.text((5, 147), "Keys: F/Z/X/C arrows, OK select,",
               font=f_small, fill=(170, 180, 200))
-    draw.text((5, 158), "fn+S/D volume, Canc back, ESC 3s quit",
+    draw.text((5, 158), "fn+S/D volume, Canc back, ESC 2s quit",
               font=f_small, fill=(170, 180, 200))
     screen.draw(img)
 
@@ -465,9 +511,13 @@ def framebuffer_menu(selected):
     except OSError:
         return text_menu(selected)
 
+    global HDMI
     state = {"selected": normalize_mode(selected), "info": False,
              "warning": None}
     grabbed = False
+    asleep = False
+    last_activity = time.monotonic()
+    last_hdmi_check = last_activity
     render_fb(screen, state["selected"], False, None)
     try:
         try:
@@ -476,8 +526,21 @@ def framebuffer_menu(selected):
         except OSError:
             pass
         while True:
+            now = time.monotonic()
+            if not HDMI_FORCED and now - last_hdmi_check >= 1.0:
+                last_hdmi_check = now
+                hdmi_now = auto_hdmi()
+                if hdmi_now != HDMI:
+                    HDMI = hdmi_now
+                    state["selected"] = read_default() if HDMI else 3
+                    state["warning"] = None
+                    if not asleep:
+                        render_fb(screen, state["selected"], state["info"], None)
+            if PANEL_STANDBY > 0 and not asleep and now - last_activity >= PANEL_STANDBY:
+                if panel_off():
+                    asleep = True
             try:
-                ready, _, _ = select.select([fd], [], [])
+                ready, _, _ = select.select([fd], [], [], 0.5)
             except InterruptedError:
                 continue
             if not ready:
@@ -490,13 +553,19 @@ def framebuffer_menu(selected):
                 _, _, etype, code, value = EVENT.unpack_from(data, offset)
                 if etype != EV_KEY or value != 1:
                     continue
+                last_activity = time.monotonic()
+                if asleep:
+                    wake_display()
+                    asleep = False
+                    render_fb(screen, state["selected"], state["info"], state["warning"])
+                    continue
                 if state["warning"]:
                     state["warning"] = None
                     render_fb(screen, state["selected"], state["info"], None)
                     continue
                 if code == KEY_ESC:
                     return 2, state["selected"]
-                if code == KEY_CANC:
+                if code in (KEY_CANC, KEY_BACKSPACE):
                     if state["info"]:
                         state["info"] = False
                     else:
@@ -525,6 +594,8 @@ def framebuffer_menu(selected):
                     continue
                 render_fb(screen, state["selected"], state["info"], None)
     finally:
+        if asleep:
+            wake_display()
         if grabbed:
             try:
                 fcntl.ioctl(fd, EVIOCGRAB, struct.pack("i", 0))

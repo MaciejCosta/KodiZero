@@ -1,0 +1,34 @@
+{
+  "app_name": "Kodi",
+  "package_name": "kodi-zero",
+  "version": "1.8.0",
+  "bin_name": "kodi-zero",
+  "description": "Kodi media center launcher for the M5Stack Cardputer Zero",
+  "store": {
+    "summary": "Kodi media center for Cardputer Zero: HDMI, CEC and built-in screen.",
+    "description": "Kodi for the M5Stack Cardputer Zero. Watch on a TV or monitor over HDMI, use the TV remote through CEC, or fall back to the built-in panel. The app keeps its own profile in ~/kodi and lets you choose TV audio, Cardputer audio, or standalone panel mode at every launch.",
+    "categories": ["Media"],
+    "screenshots": [
+      "screenshots/mode-menu.png",
+      "screenshots/info.png",
+      "screenshots/panel-running.png"
+    ],
+    "icon": "packaging/icon.png",
+    "license": "MIT",
+    "source_repo": "https://github.com/MaciejCosta/KodiZero",
+    "author": {
+      "github": "MaciejCosta",
+      "display_name": "Maciej Costa"
+    },
+    "share_code": "KODI",
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": true,
+      "additional_hardware": false,
+      "background_service": false,
+      "external_display": true
+    }
+  }
+}
